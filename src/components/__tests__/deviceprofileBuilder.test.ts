@@ -3,8 +3,10 @@ import type {
     CodecProfile,
     DeviceProfile,
     ProfileCondition,
+    SubtitleProfile,
     TranscodingProfile
 } from '@jellyfin/sdk/lib/generated-client';
+import { SubtitleDeliveryMethod } from '@jellyfin/sdk/lib/generated-client';
 
 // The platform demuxer plays these codecs from a complete file. MSE rejects
 // them inside fMP4 segments, including AC-3/E-AC-3 passthrough codecs.
@@ -106,6 +108,9 @@ const buildProfile = async (options: DeviceOptions): Promise<DeviceProfile> => {
 
     return getDeviceProfile(120000000);
 };
+
+const subtitleProfiles = (profile: DeviceProfile): SubtitleProfile[] =>
+    profile.SubtitleProfiles ?? [];
 
 const videoHlsProfiles = (profile: DeviceProfile): TranscodingProfile[] =>
     (profile.TranscodingProfiles ?? []).filter(
@@ -485,5 +490,26 @@ describe('video codec profile evaluation', () => {
                 profile: 'rext'
             })
         ).toBe(false);
+    });
+});
+
+describe('Subtitle delivery profiles', () => {
+    let profile: DeviceProfile;
+
+    beforeEach(async () => {
+        profile = await buildProfile({ hevc: true });
+    });
+
+    test('only announces External VTT, never HLS', () => {
+        const methods = subtitleProfiles(profile).map((p) => p.Method);
+
+        expect(methods).toContain(SubtitleDeliveryMethod.External);
+        expect(methods).not.toContain(SubtitleDeliveryMethod.Hls);
+    });
+
+    test('every subtitle profile is vtt', () => {
+        for (const subtitleProfile of subtitleProfiles(profile)) {
+            expect(subtitleProfile.Format).toBe('vtt');
+        }
     });
 });

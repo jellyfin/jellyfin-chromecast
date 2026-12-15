@@ -569,11 +569,6 @@ function getSubtitleProfiles(): SubtitleProfile[] {
             Format: 'vtt',
             Method: SubtitleDeliveryMethod.External
         });
-
-        subProfiles.push({
-            Format: 'vtt',
-            Method: SubtitleDeliveryMethod.Hls
-        });
     }
 
     return subProfiles;
