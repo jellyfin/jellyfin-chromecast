@@ -172,6 +172,14 @@ body {
     margin-left: 2vw;
 }
 
+#miscInfo > span {
+    white-space: nowrap;
+}
+
+#miscInfo > span + span {
+    margin-left: 1em;
+}
+
 .starRating {
     background-image: url('../img/stars.svg');
     background-position: left center;

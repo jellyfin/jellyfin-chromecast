@@ -1,5 +1,6 @@
 import { Api, Jellyfin } from '@jellyfin/sdk';
 import { version as packageVersion } from '../../package.json';
+import { redactUrl } from '../security';
 
 // eslint-disable-next-line @typescript-eslint/no-extraneous-class
 export abstract class JellyfinApi {
@@ -31,7 +32,7 @@ export abstract class JellyfinApi {
             this.serverAddress !== serverAddress;
 
         console.debug(
-            `JellyfinApi.setServerInfo: token:${accessToken}, server:${serverAddress}, name:${receiverName}`
+            `JellyfinApi.setServerInfo: token:${accessToken ? '[REDACTED]' : 'none'}, server:${serverAddress ? redactUrl(serverAddress) : serverAddress}, name:${receiverName}`
         );
         this.accessToken = accessToken;
         this.serverAddress = serverAddress;
