@@ -11,6 +11,7 @@ import {
     createStreamInfo,
     ticksToSeconds
 } from '../helpers';
+import { redactUrl } from '../security';
 import { DocumentManager } from './documentManager';
 import { getDeviceProfile } from './deviceprofileBuilder';
 import {
@@ -310,7 +311,7 @@ export abstract class PlaybackManager {
 
         this.playbackState.PlaybackMediaSource = mediaSource;
 
-        console.log(`setting src to ${streamInfo.url}`);
+        console.log(`setting src to ${redactUrl(streamInfo.url)}`);
         this.playbackState.mediaSource = mediaSource;
 
         DocumentManager.setPlayerBackdrop(item);

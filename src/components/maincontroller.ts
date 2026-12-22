@@ -16,6 +16,7 @@ import {
     ticksToSeconds,
     TicksPerSecond
 } from '../helpers';
+import { redactUrl, stringifyRedacted, validateSenderAuth } from '../security';
 import {
     reportPlaybackStart,
     reportPlaybackProgress,
@@ -304,13 +305,25 @@ export function processMessage(data: any): void {
         return;
     }
 
+    const auth = validateSenderAuth(data);
+
+    if ('error' in auth) {
+        console.log(
+            `Invalid message sent from sender: ${auth.error}. Sending error response`
+        );
+
+        broadcastToMessageBus({ message: auth.error, type: 'error' });
+
+        return;
+    }
+
     data.options = data.options ?? {};
 
     // Items will have properties - Id, Name, Type, MediaType, IsFolder
 
     JellyfinApi.setServerInfo(
-        data.accessToken,
-        data.serverAddress,
+        auth.accessToken,
+        auth.serverAddress,
         data.receiverName
     );
 
@@ -440,7 +453,7 @@ export function setSubtitleStreamIndex(
                 : JellyfinApi.createUrl(subtitleStream.DeliveryUrl);
         }
 
-        console.log(`Subtitle url: ${textStreamUrl}`);
+        console.log(`Subtitle url: ${redactUrl(textStreamUrl ?? '')}`);
         setTextTrack(index);
         state.subtitleStreamIndex = subtitleStream.Index ?? null;
 
@@ -550,7 +563,7 @@ window.castReceiverContext.addCustomMessageListener(
         // TODO set it somewhere better perhaps
         window.senderId = evt.senderId;
 
-        console.log(`Received message: ${JSON.stringify(data)}`);
+        console.log(`Received message: ${stringifyRedacted(data)}`);
         processMessage(data);
     }
 );

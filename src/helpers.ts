@@ -33,6 +33,7 @@ import {
     type PlaybackState
 } from './components/playbackManager';
 import type { BusMessage, StreamInfo } from './types/global';
+import { redactUrl } from './security';
 
 type InstantMixApiRequest =
     | InstantMixApiGetInstantMixFromAlbumRequest
@@ -402,7 +403,7 @@ export function createStreamInfo(
             isStatic = true;
         } else if (mediaSource.SupportsDirectStream) {
             mediaUrl = JellyfinApi.createUrl(
-                `videos/${item.Id}/stream.${mediaSource.Container}?mediaSourceId=${mediaSource.Id}&api_key=${JellyfinApi.accessToken}&static=true${seekParam}`
+                `videos/${item.Id}/stream.${mediaSource.Container}?mediaSourceId=${mediaSource.Id}&api_key=${encodeURIComponent(JellyfinApi.accessToken ?? '')}&static=true${seekParam}`
             );
             isStatic = true;
             playerStartPositionTicks = startPosition ?? 0;
@@ -442,7 +443,7 @@ export function createStreamInfo(
                 ).toLowerCase();
 
                 mediaUrl = JellyfinApi.createUrl(
-                    `Audio/${item.Id}/stream.${outputContainer}?mediaSourceId=${mediaSource.Id}&api_key=${JellyfinApi.accessToken}&static=true${seekParam}`
+                    `Audio/${item.Id}/stream.${outputContainer}?mediaSourceId=${mediaSource.Id}&api_key=${encodeURIComponent(JellyfinApi.accessToken ?? '')}&static=true${seekParam}`
                 );
                 isStatic = true;
             } else {
@@ -530,7 +531,7 @@ export function createStreamInfo(
         track.trackContentType = 'text/vtt';
         track.subtype = cast.framework.messages.TextTrackType.SUBTITLES;
         subtitleTracks.push(track);
-        console.log(`Subtitle url: ${info.subtitleStreamUrl}`);
+        console.log(`Subtitle url: ${redactUrl(track.trackContentId ?? '')}`);
     });
 
     info.tracks = subtitleTracks;

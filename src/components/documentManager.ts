@@ -2,6 +2,8 @@ import type { BaseItemDto } from '@jellyfin/sdk/lib/generated-client';
 import { getItemsApi, getUserLibraryApi } from '@jellyfin/sdk/lib/utils/api';
 import { AppStatus } from '../types/appStatus';
 import { parseISO8601Date, TicksPerSecond, ticksToSeconds } from '../helpers';
+import { cssUrl } from '../security';
+import { setSanitizedHtml } from '../sanitize';
 import { JellyfinApi } from './jellyfinApi';
 import { hasVideoSupport } from './codecSupportHelper';
 
@@ -34,7 +36,7 @@ export abstract class DocumentManager {
         src: string | null
     ): void {
         if (src) {
-            element.style.backgroundImage = `url(${src})`;
+            element.style.backgroundImage = cssUrl(src);
         } else {
             element.style.backgroundImage = '';
         }
@@ -206,7 +208,7 @@ export abstract class DocumentManager {
             this.setVisibility(playedIndicatorOk, false);
         } else {
             // number
-            playedIndicatorValue.innerHTML = value.toString();
+            playedIndicatorValue.textContent = value.toString();
             this.setVisibility(playedIndicatorValue, true);
             this.setVisibility(playedIndicatorOk, false);
         }
@@ -242,7 +244,7 @@ export abstract class DocumentManager {
         const starRatingValue = this.getElementById('star-rating-value');
 
         if (item.CommunityRating != null) {
-            starRatingValue.innerHTML = item.CommunityRating.toFixed(1);
+            starRatingValue.textContent = item.CommunityRating.toFixed(1);
             this.setVisibility(starRating, true);
             this.setVisibility(starRatingValue, true);
         } else {
@@ -261,7 +263,7 @@ export abstract class DocumentManager {
                 verdict == 'fresh' ? 'rotten' : 'fresh'
             );
 
-            criticRatingValue.innerHTML = item.CriticRating.toString();
+            criticRatingValue.textContent = item.CriticRating.toString();
 
             this.setVisibility(criticRating, true);
             this.setVisibility(criticRatingValue, true);
@@ -344,7 +346,7 @@ export abstract class DocumentManager {
         this.setBackgroundImage(element, src);
 
         element = this.getElementById('waiting-description');
-        element.innerHTML = item?.Name ?? '';
+        element.textContent = item?.Name ?? '';
     }
 
     /**
@@ -442,7 +444,7 @@ export abstract class DocumentManager {
         if (backdropUrl != null) {
             window.mediaElement?.style.setProperty(
                 '--background-image',
-                `url("${backdropUrl}")`
+                cssUrl(backdropUrl)
             );
         } else {
             window.mediaElement?.style.removeProperty('--background-image');
@@ -504,27 +506,27 @@ export abstract class DocumentManager {
 
         const element = this.querySelector('.displayName');
 
-        element.innerHTML = displayName || '';
+        element.textContent = displayName || '';
     }
 
     /**
-     * Set the html of the genres container
-     * @param name - String/html for genres box, null to empty
+     * Set the text of the genres container
+     * @param name - text for genres box, null to empty
      */
     private static setGenres(name: string | null): void {
         const element = this.querySelector('.genres');
 
-        element.innerHTML = name ?? '';
+        element.textContent = name ?? '';
     }
 
     /**
-     * Set the html of the overview container
-     * @param name - string or html to insert
+     * Render the overview, which may contain formatting markup, sanitized
+     * @param name - overview HTML to insert
      */
     private static setOverview(name: string | null): void {
         const element = this.querySelector('.overview');
 
-        element.innerHTML = name ?? '';
+        setSanitizedHtml(element, name ?? '');
     }
 
     /**
@@ -694,7 +696,16 @@ export abstract class DocumentManager {
 
         const element = this.getElementById('miscInfo');
 
-        element.innerHTML = info.join('&nbsp;&nbsp;&nbsp;&nbsp;');
+        // Each entry gets its own element, spacing is handled in CSS.
+        // replaceChildren is Chromium 86+, older Chromecasts lack it.
+        element.textContent = '';
+
+        for (const text of info) {
+            const span = document.createElement('span');
+
+            span.textContent = text;
+            element.appendChild(span);
+        }
     }
 
     // Generic / Helper functions

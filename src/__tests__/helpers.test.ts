@@ -19,7 +19,9 @@ vi.mock('../components/playbackManager', () => ({
     PlaybackManager: {}
 }));
 
-const importHelpers = async (): Promise<typeof import('../helpers')> => {
+const importHelpers = async (
+    accessToken = 'accessToken'
+): Promise<typeof import('../helpers')> => {
     // @ts-expect-error cast is already defined globally, however since we're mocking it we need to redefine it.
     global.cast = {
         framework: {
@@ -50,7 +52,7 @@ const importHelpers = async (): Promise<typeof import('../helpers')> => {
 
     const { JellyfinApi } = await import('../components/jellyfinApi');
 
-    JellyfinApi.setServerInfo('accessToken', 'serverAddress');
+    JellyfinApi.setServerInfo(accessToken, 'serverAddress');
 
     return import('../helpers');
 };
@@ -135,5 +137,56 @@ describe('subtitle tracks', () => {
         expect(
             createStreamInfo(item, mediaSource(), null).tracks
         ).toStrictEqual([]);
+    });
+});
+
+describe('direct stream url', () => {
+    const audioItem: BaseItemDto = { Id: 'itemId', MediaType: 'Audio' };
+
+    /**
+     * Parse the stream url built for an item.
+     * @param helpers - helpers module under test
+     * @param streamItem - item to build the url for
+     * @returns parsed url
+     */
+    const streamUrl = (
+        helpers: typeof import('../helpers'),
+        streamItem: BaseItemDto
+    ): URL => {
+        const url = helpers.createStreamInfo(
+            streamItem,
+            mediaSource(),
+            null
+        ).url;
+
+        expect(url).toBeDefined();
+
+        return new URL(url ?? '', 'http://srv');
+    };
+
+    // processMessage rejects such tokens; this is the second line of defence.
+    test.each([
+        ['video', item],
+        ['audio', audioItem]
+    ])('url-encodes the access token for %s', async (_name, streamItem) => {
+        const url = streamUrl(
+            await importHelpers('a&static=false#'),
+            streamItem
+        );
+
+        expect(url.searchParams.get('api_key')).toBe('a&static=false#');
+        expect(url.searchParams.get('static')).toBe('true');
+    });
+
+    test('sends an empty api_key without a token', async () => {
+        const helpers = await importHelpers();
+        const { JellyfinApi } = await import('../components/jellyfinApi');
+
+        JellyfinApi.setServerInfo(undefined, 'serverAddress');
+
+        const url = streamUrl(helpers, item);
+
+        expect(url.searchParams.get('api_key')).toBe('');
+        expect(url.search).not.toContain('undefined');
     });
 });
