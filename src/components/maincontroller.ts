@@ -192,7 +192,7 @@ function defaultOnStop(): void {
 
 window.playerManager.addEventListener(
     cast.framework.events.EventType.MEDIA_FINISHED,
-    async (mediaFinishedEvent): Promise<void> => {
+    (mediaFinishedEvent): void => {
         const playbackState = PlaybackManager.playbackState;
 
         // Don't notify server or client if changing streams, but notify next time.
@@ -209,13 +209,21 @@ window.playerManager.addEventListener(
             return;
         }
 
-        await reportPlaybackStopped(playbackState, {
-            ...getReportingParams(playbackState),
-            PositionTicks:
-                (mediaFinishedEvent.currentMediaTime ??
-                    getCurrentPositionTicks(playbackState)) * TicksPerSecond
-        });
+        // Already reported by the ENDED handler, which CAF calls first.
+        if (mediaFinishedEvent.endedReason === 'END_OF_STREAM') {
+            return;
+        }
 
+        const reportingParams = getReportingParams(playbackState);
+
+        if (mediaFinishedEvent.currentMediaTime != null) {
+            reportingParams.PositionTicks = Math.round(
+                mediaFinishedEvent.currentMediaTime * TicksPerSecond
+            );
+        }
+
+        // Not awaited, as onStop must run before the next item is loaded.
+        reportPlaybackStopped(playbackState, reportingParams);
         defaultOnStop();
     }
 );
@@ -234,6 +242,8 @@ window.playerManager.addEventListener(
         if (playbackState.isChangingStream) {
             return;
         }
+
+        reportPlaybackStopped(playbackState, getReportingParams(playbackState));
 
         PlaybackManager.resetPlaybackScope();
 
